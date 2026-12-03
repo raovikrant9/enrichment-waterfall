@@ -1,0 +1,9 @@
+.env
+data/*
+!data/.gitkeep
+exports/*
+!exports/.gitkeep
+config/waterfall.yaml
+__pycache__/
+*.pyc
+.venv/

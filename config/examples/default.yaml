@@ -1,0 +1,46 @@
+# enrichment-waterfall config. Copy to config/waterfall.yaml (`python run.py init`) and edit.
+# Every key is explained in the README under "Config reference".
+
+name: my-list                 # names the database (data/my-list.db) and the exports
+
+input:
+  file: examples/input/sample.csv      # used when you run `python run.py ingest` without a file
+
+# ---- Stage 20: company fields --------------------------------------------------------------
+company:
+  fields: [name, industry, employees, hq_city, hq_state, hq_country, linkedin_url, description]
+  # Asked in this order, only for fields still empty. Put free and cheap sources first.
+  providers: [website, prospeo, apollo]
+
+# ---- Stage 30: named people on company websites (needs an LLM, see `llm:`) -----------------
+website_people:
+  enabled: false
+
+# ---- Stage 40: person fields ---------------------------------------------------------------
+people:
+  fields: [email, title, linkedin_url]
+  providers: [prospeo, apollo]
+  require_company_domain: true    # only accept emails at the company's own domain
+  verify_before_accept: true      # verify each email as it's found; if it fails, try the next provider
+
+# ---- Stage 50: email verification -----------------------------------------------------------
+verify:
+  # Every verifier listed must pass for `valid`. Leave empty for MX-only checks.
+  verifiers: [millionverifier]
+
+# ---- Stage 60: LLM classification (optional) -------------------------------------------------
+classify:
+  enabled: false
+  labels: [fit, maybe, not]
+  instructions: |
+    We sell to companies that make or distribute physical products and sell them to other
+    businesses (manufacturers, distributors, wholesalers, freight).
+    fit   = clearly that kind of business.
+    maybe = could be, but the profile doesn't say enough.
+    not   = consumer businesses, local home services, software-only companies.
+
+# ---- LLM used by stages 30 and 60 ------------------------------------------------------------
+llm:
+  backend: ollama               # ollama (local, free) | openai (any OpenAI-compatible API) | anthropic
+  model: qwen2.5:7b             # e.g. claude-haiku-5-5 or claude-sonnet-5-5 with backend: anthropic
+  # base_url: http://localhost:8000/v1   # for vLLM, LM Studio or another OpenAI-compatible host
